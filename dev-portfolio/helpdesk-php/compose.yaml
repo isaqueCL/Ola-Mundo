@@ -1,0 +1,30 @@
+services:
+  web:
+    build: .
+    ports: ["127.0.0.1:8080:80"]
+    environment:
+      DB_HOST: db
+      DB_NAME: helpdesk
+      DB_USER: helpdesk
+      DB_PASSWORD: ${DB_PASSWORD:?configure .env}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?configure .env}
+    depends_on:
+      db:
+        condition: service_healthy
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: helpdesk
+      MYSQL_USER: helpdesk
+      MYSQL_PASSWORD: ${DB_PASSWORD:?configure .env}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?configure .env}
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+volumes:
+  mysql_data:
